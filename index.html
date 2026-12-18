@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>guíaBomba — Escanear producto</title>
+  <title>guíaBomba — Escáner y catálogo</title>
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
+      --box: #0b1220;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #22c55e;
+      --blue: #38bdf8;
       --border: #334155;
     }
     * { box-sizing: border-box; }
@@ -20,150 +22,285 @@
       font-family: system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
-      display: grid;
-      place-items: center;
-      padding: 20px;
+      display: flex;
+      justify-content: center;
+      padding: 18px;
     }
-    .menu-inicio {
+    .app {
       width: 100%;
-      max-width: 420px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 28px 20px;
+      max-width: 460px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 18px;
-      text-align: center;
+      gap: 14px;
     }
-    h1 {
-      margin: 0;
-      font-size: 1.35rem;
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
-    .subtitulo {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-    .btn-escanear {
+    h1 { margin: 0; font-size: 1.3rem; text-align: center; }
+    h2 { margin: 0; font-size: 1rem; }
+    .sub { margin: 0; font-size: 0.88rem; color: var(--muted); text-align: center; }
+
+    .btn-principal {
       width: 100%;
-      padding: 18px 20px;
+      padding: 16px;
+      border: 0;
       border-radius: 14px;
       background: var(--accent);
       color: #052e16;
-      font-size: 1.1rem;
+      font-size: 1.08rem;
       font-weight: 800;
       cursor: pointer;
-      display: inline-flex;
+      display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      user-select: none;
     }
-    .btn-escanear:active {
-      transform: scale(0.98);
-    }
-    input[type="file"] {
-      display: none;
-    }
-    .resultado {
-      width: 100%;
-      background: #0b1220;
+    .btn-mas {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto;
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
+      border-radius: 50%;
+      background: var(--box);
+      color: var(--blue);
+      font-size: 2rem;
+      line-height: 1;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .btn-secundario, .btn-guardar {
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--box);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-guardar {
+      background: var(--accent);
+      color: #052e16;
+      border: 0;
+    }
+    input[type="file"] { display: none; }
+
+    .ficha {
+      background: var(--box);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
-    .etiqueta {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .numero {
-      font-size: 1.7rem;
-      font-weight: 800;
-      color: var(--accent);
-      letter-spacing: 0.05em;
-      word-break: break-all;
-    }
-    .formato {
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-    .preview {
-      width: 100%;
-      max-height: 220px;
-      object-fit: contain;
-      border-radius: 10px;
-      background: #000;
+    .codigo { font-size: 1.25rem; font-weight: 800; color: var(--accent); word-break: break-all; }
+    .producto-nombre { font-size: 1.1rem; font-weight: 700; }
+    .precios { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.95rem; }
+    .precios span { background: #132036; padding: 6px 10px; border-radius: 8px; }
+    .estado { font-size: 0.85rem; color: var(--muted); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
       display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
     }
-    .acciones {
+    .modal-backdrop.activo { display: flex; }
+    .modal {
       width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
       display: flex;
+      flex-direction: column;
       gap: 10px;
     }
-    button {
-      flex: 1;
-      padding: 11px 14px;
-      border: 1px solid var(--border);
+    label.campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.86rem; color: var(--muted); }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 11px 12px;
       border-radius: 10px;
-      background: #0b1220;
+      border: 1px solid var(--border);
+      background: var(--box);
       color: var(--text);
-      font-weight: 600;
-      cursor: pointer;
+      font-size: 1rem;
     }
-    .estado {
-      font-size: 0.85rem;
-      color: var(--muted);
-      min-height: 1.2em;
+    .fila-botones { display: flex; gap: 8px; margin-top: 4px; }
+    .fila-botones > * { flex: 1; }
+
+    .json-salida {
+      background: var(--box);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+      max-height: 300px;
+      overflow: auto;
+      white-space: pre;
+      margin: 0;
     }
   </style>
 </head>
 <body>
-  <main class="menu-inicio">
-    <div>
-      <h1>Guía de estación de servicio</h1>
-      <p class="subtitulo">Toma una foto del código para leer su número</p>
-    </div>
+  <main class="app">
+    <section class="card">
+      <div>
+        <h1>Guía de estación de servicio</h1>
+        <p class="sub">Consulta productos en bd.json o agrega lotes en JSON</p>
+      </div>
 
-    <label class="btn-escanear" for="inputFoto">Escanear producto</label>
-    <input id="inputFoto" type="file" accept="image/*" capture="environment" />
+      <label class="btn-principal" for="inputBuscar">Escanear producto</label>
+      <input id="inputBuscar" type="file" accept="image/*" capture="environment" />
 
-    <img id="preview" class="preview" alt="Foto capturada" />
+      <div class="ficha" aria-live="polite">
+        <div class="estado">Resultado de consulta</div>
+        <div id="resCodigo" class="codigo">—</div>
+        <div id="resNombre" class="producto-nombre">Sin consultar</div>
+        <div class="precios">
+          <span id="resPrecio1">Precio 1: —</span>
+          <span id="resPrecio2">Precio 2: —</span>
+        </div>
+        <div id="estadoConsulta" class="estado">Cargando bd.json...</div>
+      </div>
 
-    <section class="resultado" aria-live="polite">
-      <span class="etiqueta">Número de código de barras</span>
-      <span id="numero" class="numero">—</span>
-      <span id="formato" class="formato">Sin lectura todavía</span>
+      <button id="btnAbrirAgregar" class="btn-mas" type="button" title="Agregar artículo">+</button>
+      <p class="sub">Toca <strong>+</strong> para escanear y armar artículos en JSON</p>
     </section>
 
-    <div class="acciones">
-      <button id="btnCopiar" type="button">Copiar número</button>
-      <button id="btnLimpiar" type="button">Limpiar</button>
-    </div>
-
-    <div id="estado" class="estado">Listo para escanear.</div>
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h2>JSON acumulado (<span id="contadorItems">0</span>)</h2>
+        <div style="display:flex;gap:6px;">
+          <button id="btnCopiarJson" class="btn-secundario" type="button">Copiar JSON</button>
+          <button id="btnLimpiarJson" class="btn-secundario" type="button">Vaciar</button>
+        </div>
+      </div>
+      <div id="contenedorJson" class="json-salida">[]</div>
+      <div id="estadoJson" class="estado">Escanea con + y guarda para ir acumulando artículos aquí.</div>
+    </section>
   </main>
+
+  <div id="modalAgregar" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tituloModal">
+    <form id="formAgregar" class="modal">
+      <h2 id="tituloModal">Nuevo artículo para bd.json</h2>
+
+      <label class="btn-secundario" for="inputAlta" style="text-align:center;">
+        Escanear código de barras
+      </label>
+      <input id="inputAlta" type="file" accept="image/*" capture="environment" />
+
+      <label class="campo">
+        Código de barra
+        <input id="campoCodigo" type="text" required placeholder="Ej. 7702001001234" />
+      </label>
+
+      <label class="campo">
+        Nombre del artículo
+        <input id="campoNombre" type="text" required placeholder="Ej. Aditivo gasolina" />
+      </label>
+
+      <label class="campo">
+        Precio uno (COP)
+        <input id="campoPrecio1" type="number" min="0" step="1" required placeholder="10000" />
+      </label>
+
+      <label class="campo">
+        Precio dos (automático: precio uno + 1000)
+        <input id="campoPrecio2" type="number" min="0" step="1" required placeholder="11000" />
+      </label>
+
+      <div id="estadoModal" class="estado">Escanea el código o escríbelo manualmente.</div>
+
+      <div class="fila-botones">
+        <button id="btnCancelarModal" class="btn-secundario" type="button">Cancelar</button>
+        <button class="btn-guardar" type="submit">Guardar</button>
+      </div>
+    </form>
+  </div>
 
   <canvas id="canvas" style="display:none;"></canvas>
 
   <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
   <script>
-    const inputFoto = document.getElementById("inputFoto");
-    const preview = document.getElementById("preview");
+    const inputBuscar = document.getElementById("inputBuscar");
+    const inputAlta = document.getElementById("inputAlta");
     const canvas = document.getElementById("canvas");
-    const numeroEl = document.getElementById("numero");
-    const formatoEl = document.getElementById("formato");
-    const estadoEl = document.getElementById("estado");
-    const btnCopiar = document.getElementById("btnCopiar");
-    const btnLimpiar = document.getElementById("btnLimpiar");
+
+    const resCodigo = document.getElementById("resCodigo");
+    const resNombre = document.getElementById("resNombre");
+    const resPrecio1 = document.getElementById("resPrecio1");
+    const resPrecio2 = document.getElementById("resPrecio2");
+    const estadoConsulta = document.getElementById("estadoConsulta");
+
+    const btnAbrirAgregar = document.getElementById("btnAbrirAgregar");
+    const modalAgregar = document.getElementById("modalAgregar");
+    const formAgregar = document.getElementById("formAgregar");
+    const btnCancelarModal = document.getElementById("btnCancelarModal");
+
+    const campoCodigo = document.getElementById("campoCodigo");
+    const campoNombre = document.getElementById("campoNombre");
+    const campoPrecio1 = document.getElementById("campoPrecio1");
+    const campoPrecio2 = document.getElementById("campoPrecio2");
+    const estadoModal = document.getElementById("estadoModal");
+
+    const contenedorJson = document.getElementById("contenedorJson");
+    const contadorItems = document.getElementById("contadorItems");
+    const estadoJson = document.getElementById("estadoJson");
+    const btnCopiarJson = document.getElementById("btnCopiarJson");
+    const btnLimpiarJson = document.getElementById("btnLimpiarJson");
 
     const hints = new Map();
     hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
     const lector = new ZXing.BrowserMultiFormatReader(hints);
+
+    let baseDatosArchivo = [];
+    let articulosAcumulados = [];
+    let precio2EditadoManual = false;
+
+    function formatoCOP(valor) {
+      const n = Number(valor);
+      if (Number.isNaN(n)) return "—";
+      return "$" + n.toLocaleString("es-CO");
+    }
+
+    function normalizarCodigo(texto) {
+      return String(texto || "").trim();
+    }
+
+    async function cargarBaseDatos() {
+      try {
+        const resp = await fetch("./bd.json?t=" + Date.now(), { cache: "no-store" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const data = await resp.json();
+        baseDatosArchivo = Array.isArray(data) ? data : [];
+        estadoConsulta.textContent = `bd.json cargado (${baseDatosArchivo.length} artículo(s)).`;
+      } catch (_) {
+        baseDatosArchivo = [];
+        estadoConsulta.textContent = "No se encontró bd.json aún (solo se consultarán los añadidos en esta sesión).";
+      }
+    }
+
+    function buscarEnBase(codigo) {
+      const limpio = normalizarCodigo(codigo);
+      const todos = [...articulosAcumulados, ...baseDatosArchivo];
+      return todos.find(item => normalizarCodigo(item.codigo_barra) === limpio) || null;
+    }
 
     function cargarImagen(url) {
       return new Promise((resolve, reject) => {
@@ -178,72 +315,142 @@
       const escala = Math.min(1, maxLado / Math.max(img.naturalWidth, img.naturalHeight));
       canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
       canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
       return lector.decodeFromImageUrl(canvas.toDataURL("image/jpeg", 0.92));
     }
 
-    inputFoto.addEventListener("change", async (e) => {
-      const archivo = e.target.files && e.target.files[0];
-      if (!archivo) return;
-
-      if (!window.ZXing) {
-        estadoEl.textContent = "No cargó el lector de códigos. Revisa tu conexión.";
-        return;
-      }
-
+    async function leerArchivoCodigo(archivo) {
+      if (!window.ZXing) throw new Error("ZXing no cargó");
       const url = URL.createObjectURL(archivo);
-      preview.src = url;
-      preview.style.display = "block";
-      estadoEl.textContent = "Analizando foto...";
-
       try {
         const img = await cargarImagen(url);
-        let resultado = null;
-
         for (const lado of [1600, 2400, 1000]) {
           try {
-            resultado = await decodificarConEscala(img, lado);
-            if (resultado) break;
+            const res = await decodificarConEscala(img, lado);
+            if (res) return normalizarCodigo(res.getText());
           } catch (_) {}
         }
+        const res = await lector.decodeFromImageUrl(url);
+        return normalizarCodigo(res.getText());
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
 
-        if (!resultado) {
-          resultado = await lector.decodeFromImageUrl(url);
+    function renderizarJson() {
+      contenedorJson.textContent = JSON.stringify(articulosAcumulados, null, 2);
+      contadorItems.textContent = String(articulosAcumulados.length);
+    }
+
+    inputBuscar.addEventListener("change", async (e) => {
+      const archivo = e.target.files && e.target.files[0];
+      if (!archivo) return;
+      estadoConsulta.textContent = "Escaneando código...";
+      try {
+        const codigo = await leerArchivoCodigo(archivo);
+        resCodigo.textContent = codigo;
+        const encontrado = buscarEnBase(codigo);
+        if (encontrado) {
+          resNombre.textContent = encontrado.nombre_articulo || "Sin nombre";
+          resPrecio1.textContent = "Precio 1: " + formatoCOP(encontrado.precio_uno);
+          resPrecio2.textContent = "Precio 2: " + formatoCOP(encontrado.precio_dos);
+          estadoConsulta.textContent = "Producto encontrado en la base de datos.";
+          if (navigator.vibrate) navigator.vibrate(120);
+        } else {
+          resNombre.textContent = "No registrado en bd.json";
+          resPrecio1.textContent = "Precio 1: —";
+          resPrecio2.textContent = "Precio 2: —";
+          estadoConsulta.textContent = "Código no encontrado. Usa + para agregarlo.";
         }
-
-        const texto = resultado.getText();
-        const fmt = resultado.getBarcodeFormat ? resultado.getBarcodeFormat() : "";
-        numeroEl.textContent = texto;
-        formatoEl.textContent = fmt ? `Formato: ${fmt}` : "Código detectado";
-        estadoEl.textContent = "Lectura completada.";
-        if (navigator.vibrate) navigator.vibrate(120);
       } catch (_) {
-        numeroEl.textContent = "—";
-        formatoEl.textContent = "No se pudo leer el código";
-        estadoEl.textContent = "Intenta tomar la foto más centrada, con buena luz y sin reflejos.";
+        estadoConsulta.textContent = "No se pudo leer el código de barras en la foto.";
       } finally {
         e.target.value = "";
       }
     });
 
-    btnCopiar.addEventListener("click", async () => {
-      const valor = numeroEl.textContent.trim();
-      if (!valor || valor === "—") return;
+    btnAbrirAgregar.addEventListener("click", () => {
+      formAgregar.reset();
+      precio2EditadoManual = false;
+      estadoModal.textContent = "Escanea el código o escríbelo manualmente.";
+      modalAgregar.classList.add("activo");
+    });
+
+    btnCancelarModal.addEventListener("click", () => {
+      modalAgregar.classList.remove("activo");
+    });
+
+    campoPrecio1.addEventListener("input", () => {
+      if (precio2EditadoManual) return;
+      const p1 = Number(campoPrecio1.value);
+      campoPrecio2.value = campoPrecio1.value === "" || Number.isNaN(p1) ? "" : String(p1 + 1000);
+    });
+
+    campoPrecio2.addEventListener("input", () => {
+      precio2EditadoManual = campoPrecio2.value !== "";
+    });
+
+    inputAlta.addEventListener("change", async (e) => {
+      const archivo = e.target.files && e.target.files[0];
+      if (!archivo) return;
+      estadoModal.textContent = "Leyendo código de barras...";
       try {
-        await navigator.clipboard.writeText(valor);
-        estadoEl.textContent = `Copiado: ${valor}`;
+        const codigo = await leerArchivoCodigo(archivo);
+        campoCodigo.value = codigo;
+        estadoModal.textContent = "Código detectado: " + codigo;
+        if (navigator.vibrate) navigator.vibrate(100);
       } catch (_) {
-        estadoEl.textContent = "No se pudo copiar automáticamente.";
+        estadoModal.textContent = "No se detectó el código. Escríbelo manualmente.";
+      } finally {
+        e.target.value = "";
       }
     });
 
-    btnLimpiar.addEventListener("click", () => {
-      numeroEl.textContent = "—";
-      formatoEl.textContent = "Sin lectura todavía";
-      preview.removeAttribute("src");
-      preview.style.display = "none";
-      estadoEl.textContent = "Listo para escanear.";
+    formAgregar.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const codigo_barra = normalizarCodigo(campoCodigo.value);
+      const nombre_articulo = campoNombre.value.trim();
+      const precio_uno = Number(campoPrecio1.value);
+      const precio_dos = campoPrecio2.value === "" ? precio_uno + 1000 : Number(campoPrecio2.value);
+
+      if (!codigo_barra || !nombre_articulo || Number.isNaN(precio_uno)) return;
+
+      const idxExistente = articulosAcumulados.findIndex(
+        item => normalizarCodigo(item.codigo_barra) === codigo_barra
+      );
+
+      const registro = { codigo_barra, nombre_articulo, precio_uno, precio_dos };
+      if (idxExistente >= 0) {
+        articulosAcumulados[idxExistente] = registro;
+        estadoJson.textContent = `Actualizado código ${codigo_barra} en el JSON acumulado.`;
+      } else {
+        articulosAcumulados.push(registro);
+        estadoJson.textContent = `Agregado (${articulosAcumulados.length} en total).`;
+      }
+
+      renderizarJson();
+      modalAgregar.classList.remove("activo");
+    });
+
+    btnCopiarJson.addEventListener("click", async () => {
+      const texto = contenedorJson.textContent;
+      try {
+        await navigator.clipboard.writeText(texto);
+        estadoJson.textContent = "JSON copiado al portapapeles.";
+      } catch (_) {
+        estadoJson.textContent = "Selecciona y copia el JSON manualmente.";
+      }
+    });
+
+    btnLimpiarJson.addEventListener("click", () => {
+      articulosAcumulados = [];
+      renderizarJson();
+      estadoJson.textContent = "Lista JSON vaciada.";
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderizarJson();
+      cargarBaseDatos();
     });
   </script>
 </body>
