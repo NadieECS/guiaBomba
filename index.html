@@ -140,6 +140,8 @@
     let streamActual = null;
     let trackActual = null;
     let loopId = null;
+    let ocupado = false;
+    let bloqueandoSelect = false;
     let ultimo = "";
     let nivelesZoom = [1];
     let idxZoom = 0;
@@ -156,28 +158,33 @@
     }
 
     async function listarCamaras(deviceIdActivo) {
-      const dispositivos = await navigator.mediaDevices.enumerateDevices();
-      const cams = dispositivos.filter(d => d.kind === "videoinput");
-      selectCamara.innerHTML = "";
-      cams.forEach((cam, i) => {
-        const opt = document.createElement("option");
-        opt.value = cam.deviceId;
-        opt.textContent = cam.label || `Cámara ${i + 1}`;
-        if (cam.deviceId === deviceIdActivo) opt.selected = true;
-        selectCamara.appendChild(opt);
-      });
+      try {
+        const dispositivos = await navigator.mediaDevices.enumerateDevices();
+        const cams = dispositivos.filter(d => d.kind === "videoinput");
+        bloqueandoSelect = true;
+        selectCamara.innerHTML = "";
+        cams.forEach((cam, i) => {
+          const opt = document.createElement("option");
+          opt.value = cam.deviceId;
+          opt.textContent = cam.label || `Cámara ${i + 1}`;
+          if (cam.deviceId === deviceIdActivo) opt.selected = true;
+          selectCamara.appendChild(opt);
+        });
+      } catch (_) {}
+      finally {
+        setTimeout(() => { bloqueandoSelect = false; }, 200);
+      }
     }
 
     async function configurarTrack(track) {
       trackActual = track;
-      const caps = track.getCapabilities ? track.getCapabilities() : {};
-      const avanzadas = [];
+      let caps = {};
+      try {
+        caps = track.getCapabilities ? track.getCapabilities() : {};
+      } catch (_) {}
 
       if (caps.focusMode && caps.focusMode.includes("continuous")) {
-        avanzadas.push({ focusMode: "continuous" });
-      }
-      if (avanzadas.length) {
-        try { await track.applyConstraints({ advanced: avanzadas }); } catch (_) {}
+        try { await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (_) {}
       }
 
       if (caps.zoom) {
@@ -193,20 +200,35 @@
         nivelesZoom = [1];
         btnZoom.textContent = "Zoom N/A";
       }
-
       return caps;
     }
 
+    function detenerSoloStream() {
+      if (loopId) {
+        cancelAnimationFrame(loopId);
+        loopId = null;
+      }
+      ocupado = false;
+      if (streamActual) {
+        streamActual.getTracks().forEach(t => {
+          t.onended = null;
+          t.stop();
+        });
+        streamActual = null;
+      }
+      trackActual = null;
+    }
+
     async function iniciarVideo(deviceIdForzado = null) {
-      detener();
+      detenerSoloStream();
       if (!window.ZXing) {
         debugEl.textContent = "ZXing: NO cargó.";
         return;
       }
 
       const videoConstraint = deviceIdForzado
-        ? { deviceId: { exact: deviceIdForzado }, width: { ideal: 1920 }, height: { ideal: 1080 } }
-        : { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } };
+        ? { deviceId: { exact: deviceIdForzado }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        : { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } };
 
       try {
         streamActual = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraint });
@@ -214,6 +236,10 @@
         await video.play();
 
         const track = streamActual.getVideoTracks()[0];
+        track.onended = () => {
+          estadoEl.textContent = "El sistema cerró la cámara. Toca Reiniciar cámara.";
+        };
+
         const settings = track.getSettings ? track.getSettings() : {};
         const caps = await configurarTrack(track);
         await listarCamaras(settings.deviceId);
@@ -223,18 +249,23 @@
           `Focus: ${(caps.focusMode || []).join("/") || "fijo"} | Cam: ${track.label || "trasera"}`;
         estadoEl.textContent = "Enfocando en vivo...";
 
-        const tick = async () => {
+        const tick = () => {
           if (!streamActual) return;
-          if (video.readyState >= 2) {
-            try {
-              const res = await lector.decodeFromVideoElement(video);
-              mostrarResultado(res);
-              estadoEl.textContent = "Lectura correcta.";
-            } catch (e) {
-              if (!(e instanceof ZXing.NotFoundException)) {
-                estadoEl.textContent = "Reintentando lectura...";
-              }
-            }
+          if (!ocupado && video.readyState >= 2) {
+            ocupado = true;
+            lector.decodeFromVideoElement(video)
+              .then(res => {
+                mostrarResultado(res);
+                estadoEl.textContent = "Lectura correcta.";
+              })
+              .catch(e => {
+                if (!(e instanceof ZXing.NotFoundException)) {
+                  estadoEl.textContent = "Reintentando lectura...";
+                }
+              })
+              .finally(() => {
+                ocupado = false;
+              });
           }
           loopId = requestAnimationFrame(tick);
         };
@@ -258,19 +289,8 @@
       }
     }
 
-    function detener() {
-      if (loopId) cancelAnimationFrame(loopId);
-      loopId = null;
-      if (streamActual) {
-        streamActual.getTracks().forEach(t => t.stop());
-        streamActual = null;
-      }
-      trackActual = null;
-      lector.reset();
-      estadoEl.textContent = "Cámara detenida.";
-    }
-
     selectCamara.addEventListener("change", () => {
+      if (bloqueandoSelect) return;
       ultimo = "";
       iniciarVideo(selectCamara.value);
     });
@@ -292,7 +312,10 @@
       ultimo = "";
       iniciarVideo(selectCamara.value || null);
     });
-    document.getElementById("btnDetener").addEventListener("click", detener);
+    document.getElementById("btnDetener").addEventListener("click", () => {
+      detenerSoloStream();
+      estadoEl.textContent = "Cámara detenida.";
+    });
 
     document.getElementById("inputFoto").addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
@@ -311,7 +334,7 @@
     });
 
     window.addEventListener("DOMContentLoaded", () => iniciarVideo());
-    window.addEventListener("beforeunload", detener);
+    window.addEventListener("beforeunload", detenerSoloStream);
   </script>
 </body>
 </html>
