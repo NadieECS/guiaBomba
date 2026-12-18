@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>v2Escáner — guíaBomba</title>
+  <title>Escáner — guíaBomba</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -68,7 +68,7 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
-    button, .file-btn {
+    button, .file-btn, select {
       padding: 10px 12px;
       border: 0;
       border-radius: 8px;
@@ -78,6 +78,11 @@
       color: var(--text);
       text-align: center;
       font-size: 0.9rem;
+    }
+    select {
+      background: #0b1220;
+      border: 1px solid #334155;
+      text-align: left;
     }
     button.primario { background: var(--accent); color: #052e16; }
     button.peligro { background: var(--danger); color: #fff; }
@@ -106,6 +111,11 @@
       <button id="btnDetener" class="peligro" type="button">Detener</button>
     </div>
 
+    <div class="controles">
+      <select id="selectCamara"></select>
+      <button id="btnZoom" type="button">Zoom 1x</button>
+    </div>
+
     <div id="estado" class="estado">Iniciando...</div>
     <div id="debug" class="debug">ZXing: verificando...</div>
   </div>
@@ -120,14 +130,19 @@
     const formatoEl = document.getElementById("formato");
     const estadoEl = document.getElementById("estado");
     const debugEl = document.getElementById("debug");
+    const selectCamara = document.getElementById("selectCamara");
+    const btnZoom = document.getElementById("btnZoom");
 
     const hints = new Map();
     hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
     const lector = new ZXing.BrowserMultiFormatReader(hints);
 
     let streamActual = null;
+    let trackActual = null;
     let loopId = null;
     let ultimo = "";
+    let nivelesZoom = [1];
+    let idxZoom = 0;
 
     function mostrarResultado(res) {
       const texto = res.getText();
@@ -140,30 +155,72 @@
       }
     }
 
-    async function iniciarVideo() {
+    async function listarCamaras(deviceIdActivo) {
+      const dispositivos = await navigator.mediaDevices.enumerateDevices();
+      const cams = dispositivos.filter(d => d.kind === "videoinput");
+      selectCamara.innerHTML = "";
+      cams.forEach((cam, i) => {
+        const opt = document.createElement("option");
+        opt.value = cam.deviceId;
+        opt.textContent = cam.label || `Cámara ${i + 1}`;
+        if (cam.deviceId === deviceIdActivo) opt.selected = true;
+        selectCamara.appendChild(opt);
+      });
+    }
+
+    async function configurarTrack(track) {
+      trackActual = track;
+      const caps = track.getCapabilities ? track.getCapabilities() : {};
+      const avanzadas = [];
+
+      if (caps.focusMode && caps.focusMode.includes("continuous")) {
+        avanzadas.push({ focusMode: "continuous" });
+      }
+      if (avanzadas.length) {
+        try { await track.applyConstraints({ advanced: avanzadas }); } catch (_) {}
+      }
+
+      if (caps.zoom) {
+        const min = caps.zoom.min || 1;
+        const max = Math.min(caps.zoom.max || 1, 4);
+        nivelesZoom = [min];
+        if (max >= 1.5) nivelesZoom.push(Number(((min + max) / 3).toFixed(1)));
+        if (max >= 2) nivelesZoom.push(2);
+        nivelesZoom = [...new Set(nivelesZoom)].sort((a, b) => a - b);
+        idxZoom = 0;
+        btnZoom.textContent = `Zoom ${nivelesZoom[0]}x`;
+      } else {
+        nivelesZoom = [1];
+        btnZoom.textContent = "Zoom N/A";
+      }
+
+      return caps;
+    }
+
+    async function iniciarVideo(deviceIdForzado = null) {
       detener();
       if (!window.ZXing) {
-        debugEl.textContent = "ZXing: NO cargó (revisa red/bloqueador).";
-        estadoEl.textContent = "Usa 'Subir / tomar foto' o recarga.";
+        debugEl.textContent = "ZXing: NO cargó.";
         return;
       }
-      debugEl.textContent = "ZXing: OK";
+
+      const videoConstraint = deviceIdForzado
+        ? { deviceId: { exact: deviceIdForzado }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+        : { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } };
 
       try {
-        streamActual = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: {
-            facingMode: { ideal: "environment" },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          }
-        });
+        streamActual = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraint });
         video.srcObject = streamActual;
         await video.play();
 
         const track = streamActual.getVideoTracks()[0];
-        const caps = track.getCapabilities ? track.getCapabilities() : {};
-        debugEl.textContent = `ZXing: OK | Cámara: ${track.label || "trasera"} | Torch: ${!!caps.torch}`;
+        const settings = track.getSettings ? track.getSettings() : {};
+        const caps = await configurarTrack(track);
+        await listarCamaras(settings.deviceId);
+
+        debugEl.textContent =
+          `Res: ${settings.width || "?"}x${settings.height || "?"} | ` +
+          `Focus: ${(caps.focusMode || []).join("/") || "fijo"} | Cam: ${track.label || "trasera"}`;
         estadoEl.textContent = "Enfocando en vivo...";
 
         const tick = async () => {
@@ -188,20 +245,16 @@
     }
 
     async function leerCanvasActual() {
-      if (!video.videoWidth || !video.videoHeight) {
-        estadoEl.textContent = "No hay fotograma de video disponible.";
-        return;
-      }
+      if (!video.videoWidth || !video.videoHeight) return;
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, 0, 0);
+      canvas.getContext("2d").drawImage(video, 0, 0);
       try {
         const res = await lector.decodeFromImageUrl(canvas.toDataURL("image/png"));
         mostrarResultado(res);
         estadoEl.textContent = "Leído desde captura.";
       } catch (_) {
-        estadoEl.textContent = "No se detectó código en la captura. Prueba con más luz o 'Subir / tomar foto'.";
+        estadoEl.textContent = "No se detectó código en la captura.";
       }
     }
 
@@ -212,14 +265,32 @@
         streamActual.getTracks().forEach(t => t.stop());
         streamActual = null;
       }
+      trackActual = null;
       lector.reset();
       estadoEl.textContent = "Cámara detenida.";
     }
 
+    selectCamara.addEventListener("change", () => {
+      ultimo = "";
+      iniciarVideo(selectCamara.value);
+    });
+
+    btnZoom.addEventListener("click", async () => {
+      if (!trackActual || nivelesZoom.length <= 1) return;
+      idxZoom = (idxZoom + 1) % nivelesZoom.length;
+      const z = nivelesZoom[idxZoom];
+      try {
+        await trackActual.applyConstraints({ advanced: [{ zoom: z }] });
+        btnZoom.textContent = `Zoom ${z}x`;
+      } catch (_) {
+        estadoEl.textContent = "Este navegador no permite cambiar el zoom en vivo.";
+      }
+    });
+
     document.getElementById("btnCapturar").addEventListener("click", leerCanvasActual);
     document.getElementById("btnReiniciar").addEventListener("click", () => {
       ultimo = "";
-      iniciarVideo();
+      iniciarVideo(selectCamara.value || null);
     });
     document.getElementById("btnDetener").addEventListener("click", detener);
 
@@ -239,7 +310,7 @@
       }
     });
 
-    window.addEventListener("DOMContentLoaded", iniciarVideo);
+    window.addEventListener("DOMContentLoaded", () => iniciarVideo());
     window.addEventListener("beforeunload", detener);
   </script>
 </body>
