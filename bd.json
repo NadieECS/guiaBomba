@@ -17,5 +17,11 @@
     "nombre_articulo": "Gel",
     "precio_uno": 16000,
     "precio_dos": 17000
+  },
+  {
+    "codigo_barra": "7702763002552",
+    "nombre_articulo": "Lubristone verde",
+    "precio_uno": 13000,
+    "precio_dos": 14000
   }
 ]
