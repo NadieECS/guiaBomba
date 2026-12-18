@@ -1,8 +1,21 @@
+
 [
   {
-    "codigo_barra": "7702001001234",
-    "nombre_articulo": "Aceite motor 20W-50 1L",
-    "precio_uno": 28000,
-    "precio_dos": 29000
+    "codigo_barra": "7702137007534",
+    "nombre_articulo": "Cloro",
+    "precio_uno": 15000,
+    "precio_dos": 16000
+  },
+  {
+    "codigo_barra": "7700304364268",
+    "nombre_articulo": "Crama",
+    "precio_uno": 5000,
+    "precio_dos": 6000
+  },
+  {
+    "codigo_barra": "7700304235698",
+    "nombre_articulo": "Gel",
+    "precio_uno": 16000,
+    "precio_dos": 17000
   }
 ]
