@@ -23,5 +23,41 @@
     "nombre_articulo": "Lubristone verde",
     "precio_uno": 13000,
     "precio_dos": 14000
+  },
+  {
+    "codigo_barra": "7709868876415",
+    "nombre_articulo": "Pistón bulet aditivo",
+    "precio_uno": 8000,
+    "precio_dos": 9000
+  },
+  {
+    "codigo_barra": "7709187929939",
+    "nombre_articulo": "Ambientador light gel",
+    "precio_uno": 17000,
+    "precio_dos": 18000
+  },
+  {
+    "codigo_barra": "7702763002750",
+    "nombre_articulo": "Limpia parabrisas",
+    "precio_uno": 9000,
+    "precio_dos": 10000
+  },
+  {
+    "codigo_barra": "7704790207061",
+    "nombre_articulo": "Celerity 2t 1/4",
+    "precio_uno": 35000,
+    "precio_dos": 36000
+  },
+  {
+    "codigo_barra": "7704790207078",
+    "nombre_articulo": "Celerity 2t 1/8",
+    "precio_uno": 20000,
+    "precio_dos": 21000
+  },
+  {
+    "codigo_barra": "7702155130276",
+    "nombre_articulo": "Silicona Simónz",
+    "precio_uno": 25000,
+    "precio_dos": 26000
   }
 ]
