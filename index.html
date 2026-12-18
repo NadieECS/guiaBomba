@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Escáner — guíaBomba</title>
+  <title>guíaBomba — Escanear producto</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -11,330 +11,240 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #22c55e;
-      --danger: #ef4444;
+      --border: #334155;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
+      min-height: 100vh;
       font-family: system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .menu-inicio {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-height: 100vh;
-      padding: 16px;
-      gap: 12px;
+      gap: 18px;
+      text-align: center;
     }
-    .panel {
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+    .subtitulo {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .btn-escanear {
       width: 100%;
-      max-width: 480px;
-      background: var(--card);
+      padding: 18px 20px;
       border-radius: 14px;
-      padding: 14px;
+      background: var(--accent);
+      color: #052e16;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      user-select: none;
+    }
+    .btn-escanear:active {
+      transform: scale(0.98);
+    }
+    input[type="file"] {
+      display: none;
+    }
+    .resultado {
+      width: 100%;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 6px;
     }
-    .video-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      background: #000;
-      border-radius: 10px;
-      overflow: hidden;
+    .etiqueta {
+      font-size: 0.8rem;
+      color: var(--muted);
     }
-    video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .resultado-box {
-      background: #0b1220;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 12px;
-      text-align: center;
-    }
-    .codigo-numero {
-      font-size: 1.5rem;
-      font-weight: 700;
+    .numero {
+      font-size: 1.7rem;
+      font-weight: 800;
       color: var(--accent);
+      letter-spacing: 0.05em;
       word-break: break-all;
     }
-    .controles {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+    .formato {
+      font-size: 0.82rem;
+      color: var(--muted);
     }
-    button, .file-btn, select {
-      padding: 10px 12px;
-      border: 0;
-      border-radius: 8px;
+    .preview {
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      border-radius: 10px;
+      background: #000;
+      display: none;
+    }
+    .acciones {
+      width: 100%;
+      display: flex;
+      gap: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #0b1220;
+      color: var(--text);
       font-weight: 600;
       cursor: pointer;
-      background: #334155;
-      color: var(--text);
-      text-align: center;
-      font-size: 0.9rem;
     }
-    select {
-      background: #0b1220;
-      border: 1px solid #334155;
-      text-align: left;
+    .estado {
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-height: 1.2em;
     }
-    button.primario { background: var(--accent); color: #052e16; }
-    button.peligro { background: var(--danger); color: #fff; }
-    .estado { font-size: 0.85rem; color: var(--muted); }
-    .debug { font-size: 0.78rem; color: #cbd5e1; word-break: break-word; }
-    input[type="file"] { display: none; }
   </style>
 </head>
 <body>
-  <div class="panel">
-    <div class="video-wrap">
-      <video id="video" playsinline muted autoplay></video>
+  <main class="menu-inicio">
+    <div>
+      <h1>Guía de estación de servicio</h1>
+      <p class="subtitulo">Toma una foto del código para leer su número</p>
     </div>
 
-    <div class="resultado-box">
-      <div style="font-size:0.8rem;color:var(--muted)">Código detectado</div>
-      <div id="codigo" class="codigo-numero">—</div>
-      <div id="formato" style="font-size:0.8rem;color:var(--muted)">Esperando lectura...</div>
+    <label class="btn-escanear" for="inputFoto">Escanear producto</label>
+    <input id="inputFoto" type="file" accept="image/*" capture="environment" />
+
+    <img id="preview" class="preview" alt="Foto capturada" />
+
+    <section class="resultado" aria-live="polite">
+      <span class="etiqueta">Número de código de barras</span>
+      <span id="numero" class="numero">—</span>
+      <span id="formato" class="formato">Sin lectura todavía</span>
+    </section>
+
+    <div class="acciones">
+      <button id="btnCopiar" type="button">Copiar número</button>
+      <button id="btnLimpiar" type="button">Limpiar</button>
     </div>
 
-    <div class="controles">
-      <button id="btnCapturar" class="primario" type="button">Leer foto actual</button>
-      <label class="file-btn" for="inputFoto">Subir / tomar foto</label>
-      <input id="inputFoto" type="file" accept="image/*" capture="environment" />
-      <button id="btnReiniciar" type="button">Reiniciar cámara</button>
-      <button id="btnDetener" class="peligro" type="button">Detener</button>
-    </div>
-
-    <div class="controles">
-      <select id="selectCamara"></select>
-      <button id="btnZoom" type="button">Zoom 1x</button>
-    </div>
-
-    <div id="estado" class="estado">Iniciando...</div>
-    <div id="debug" class="debug">ZXing: verificando...</div>
-  </div>
+    <div id="estado" class="estado">Listo para escanear.</div>
+  </main>
 
   <canvas id="canvas" style="display:none;"></canvas>
 
   <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
   <script>
-    const video = document.getElementById("video");
+    const inputFoto = document.getElementById("inputFoto");
+    const preview = document.getElementById("preview");
     const canvas = document.getElementById("canvas");
-    const codigoEl = document.getElementById("codigo");
+    const numeroEl = document.getElementById("numero");
     const formatoEl = document.getElementById("formato");
     const estadoEl = document.getElementById("estado");
-    const debugEl = document.getElementById("debug");
-    const selectCamara = document.getElementById("selectCamara");
-    const btnZoom = document.getElementById("btnZoom");
+    const btnCopiar = document.getElementById("btnCopiar");
+    const btnLimpiar = document.getElementById("btnLimpiar");
 
     const hints = new Map();
     hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
     const lector = new ZXing.BrowserMultiFormatReader(hints);
 
-    let streamActual = null;
-    let trackActual = null;
-    let loopId = null;
-    let ocupado = false;
-    let bloqueandoSelect = false;
-    let ultimo = "";
-    let nivelesZoom = [1];
-    let idxZoom = 0;
-
-    function mostrarResultado(res) {
-      const texto = res.getText();
-      const fmt = res.getBarcodeFormat ? res.getBarcodeFormat() : "";
-      codigoEl.textContent = texto;
-      formatoEl.textContent = fmt ? `Formato: ${fmt}` : "Detectado";
-      if (texto !== ultimo) {
-        ultimo = texto;
-        if (navigator.vibrate) navigator.vibrate(120);
-      }
+    function cargarImagen(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      });
     }
 
-    async function listarCamaras(deviceIdActivo) {
-      try {
-        const dispositivos = await navigator.mediaDevices.enumerateDevices();
-        const cams = dispositivos.filter(d => d.kind === "videoinput");
-        bloqueandoSelect = true;
-        selectCamara.innerHTML = "";
-        cams.forEach((cam, i) => {
-          const opt = document.createElement("option");
-          opt.value = cam.deviceId;
-          opt.textContent = cam.label || `Cámara ${i + 1}`;
-          if (cam.deviceId === deviceIdActivo) opt.selected = true;
-          selectCamara.appendChild(opt);
-        });
-      } catch (_) {}
-      finally {
-        setTimeout(() => { bloqueandoSelect = false; }, 200);
-      }
+    async function decodificarConEscala(img, maxLado) {
+      const escala = Math.min(1, maxLado / Math.max(img.naturalWidth, img.naturalHeight));
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return lector.decodeFromImageUrl(canvas.toDataURL("image/jpeg", 0.92));
     }
 
-    async function configurarTrack(track) {
-      trackActual = track;
-      let caps = {};
-      try {
-        caps = track.getCapabilities ? track.getCapabilities() : {};
-      } catch (_) {}
+    inputFoto.addEventListener("change", async (e) => {
+      const archivo = e.target.files && e.target.files[0];
+      if (!archivo) return;
 
-      if (caps.focusMode && caps.focusMode.includes("continuous")) {
-        try { await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (_) {}
-      }
-
-      if (caps.zoom) {
-        const min = caps.zoom.min || 1;
-        const max = Math.min(caps.zoom.max || 1, 4);
-        nivelesZoom = [min];
-        if (max >= 1.5) nivelesZoom.push(Number(((min + max) / 3).toFixed(1)));
-        if (max >= 2) nivelesZoom.push(2);
-        nivelesZoom = [...new Set(nivelesZoom)].sort((a, b) => a - b);
-        idxZoom = 0;
-        btnZoom.textContent = `Zoom ${nivelesZoom[0]}x`;
-      } else {
-        nivelesZoom = [1];
-        btnZoom.textContent = "Zoom N/A";
-      }
-      return caps;
-    }
-
-    function detenerSoloStream() {
-      if (loopId) {
-        cancelAnimationFrame(loopId);
-        loopId = null;
-      }
-      ocupado = false;
-      if (streamActual) {
-        streamActual.getTracks().forEach(t => {
-          t.onended = null;
-          t.stop();
-        });
-        streamActual = null;
-      }
-      trackActual = null;
-    }
-
-    async function iniciarVideo(deviceIdForzado = null) {
-      detenerSoloStream();
       if (!window.ZXing) {
-        debugEl.textContent = "ZXing: NO cargó.";
+        estadoEl.textContent = "No cargó el lector de códigos. Revisa tu conexión.";
         return;
       }
 
-      const videoConstraint = deviceIdForzado
-        ? { deviceId: { exact: deviceIdForzado }, width: { ideal: 1280 }, height: { ideal: 720 } }
-        : { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } };
+      const url = URL.createObjectURL(archivo);
+      preview.src = url;
+      preview.style.display = "block";
+      estadoEl.textContent = "Analizando foto...";
 
       try {
-        streamActual = await navigator.mediaDevices.getUserMedia({ audio: false, video: videoConstraint });
-        video.srcObject = streamActual;
-        await video.play();
+        const img = await cargarImagen(url);
+        let resultado = null;
 
-        const track = streamActual.getVideoTracks()[0];
-        track.onended = () => {
-          estadoEl.textContent = "El sistema cerró la cámara. Toca Reiniciar cámara.";
-        };
+        for (const lado of [1600, 2400, 1000]) {
+          try {
+            resultado = await decodificarConEscala(img, lado);
+            if (resultado) break;
+          } catch (_) {}
+        }
 
-        const settings = track.getSettings ? track.getSettings() : {};
-        const caps = await configurarTrack(track);
-        await listarCamaras(settings.deviceId);
+        if (!resultado) {
+          resultado = await lector.decodeFromImageUrl(url);
+        }
 
-        debugEl.textContent =
-          `Res: ${settings.width || "?"}x${settings.height || "?"} | ` +
-          `Focus: ${(caps.focusMode || []).join("/") || "fijo"} | Cam: ${track.label || "trasera"}`;
-        estadoEl.textContent = "Enfocando en vivo...";
-
-        const tick = () => {
-          if (!streamActual) return;
-          if (!ocupado && video.readyState >= 2) {
-            ocupado = true;
-            lector.decodeFromVideoElement(video)
-              .then(res => {
-                mostrarResultado(res);
-                estadoEl.textContent = "Lectura correcta.";
-              })
-              .catch(e => {
-                if (!(e instanceof ZXing.NotFoundException)) {
-                  estadoEl.textContent = "Reintentando lectura...";
-                }
-              })
-              .finally(() => {
-                ocupado = false;
-              });
-          }
-          loopId = requestAnimationFrame(tick);
-        };
-        loopId = requestAnimationFrame(tick);
-      } catch (err) {
-        estadoEl.textContent = "Error de cámara: " + err.message;
-      }
-    }
-
-    async function leerCanvasActual() {
-      if (!video.videoWidth || !video.videoHeight) return;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      canvas.getContext("2d").drawImage(video, 0, 0);
-      try {
-        const res = await lector.decodeFromImageUrl(canvas.toDataURL("image/png"));
-        mostrarResultado(res);
-        estadoEl.textContent = "Leído desde captura.";
+        const texto = resultado.getText();
+        const fmt = resultado.getBarcodeFormat ? resultado.getBarcodeFormat() : "";
+        numeroEl.textContent = texto;
+        formatoEl.textContent = fmt ? `Formato: ${fmt}` : "Código detectado";
+        estadoEl.textContent = "Lectura completada.";
+        if (navigator.vibrate) navigator.vibrate(120);
       } catch (_) {
-        estadoEl.textContent = "No se detectó código en la captura.";
-      }
-    }
-
-    selectCamara.addEventListener("change", () => {
-      if (bloqueandoSelect) return;
-      ultimo = "";
-      iniciarVideo(selectCamara.value);
-    });
-
-    btnZoom.addEventListener("click", async () => {
-      if (!trackActual || nivelesZoom.length <= 1) return;
-      idxZoom = (idxZoom + 1) % nivelesZoom.length;
-      const z = nivelesZoom[idxZoom];
-      try {
-        await trackActual.applyConstraints({ advanced: [{ zoom: z }] });
-        btnZoom.textContent = `Zoom ${z}x`;
-      } catch (_) {
-        estadoEl.textContent = "Este navegador no permite cambiar el zoom en vivo.";
-      }
-    });
-
-    document.getElementById("btnCapturar").addEventListener("click", leerCanvasActual);
-    document.getElementById("btnReiniciar").addEventListener("click", () => {
-      ultimo = "";
-      iniciarVideo(selectCamara.value || null);
-    });
-    document.getElementById("btnDetener").addEventListener("click", () => {
-      detenerSoloStream();
-      estadoEl.textContent = "Cámara detenida.";
-    });
-
-    document.getElementById("inputFoto").addEventListener("change", async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      try {
-        const res = await lector.decodeFromImageUrl(url);
-        mostrarResultado(res);
-        estadoEl.textContent = "Leído desde archivo/foto.";
-      } catch (_) {
-        estadoEl.textContent = "No se pudo leer el código en esa foto.";
+        numeroEl.textContent = "—";
+        formatoEl.textContent = "No se pudo leer el código";
+        estadoEl.textContent = "Intenta tomar la foto más centrada, con buena luz y sin reflejos.";
       } finally {
-        URL.revokeObjectURL(url);
         e.target.value = "";
       }
     });
 
-    window.addEventListener("DOMContentLoaded", () => iniciarVideo());
-    window.addEventListener("beforeunload", detenerSoloStream);
+    btnCopiar.addEventListener("click", async () => {
+      const valor = numeroEl.textContent.trim();
+      if (!valor || valor === "—") return;
+      try {
+        await navigator.clipboard.writeText(valor);
+        estadoEl.textContent = `Copiado: ${valor}`;
+      } catch (_) {
+        estadoEl.textContent = "No se pudo copiar automáticamente.";
+      }
+    });
+
+    btnLimpiar.addEventListener("click", () => {
+      numeroEl.textContent = "—";
+      formatoEl.textContent = "Sin lectura todavía";
+      preview.removeAttribute("src");
+      preview.style.display = "none";
+      estadoEl.textContent = "Listo para escanear.";
+    });
   </script>
 </body>
 </html>
