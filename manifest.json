@@ -1,0 +1,17 @@
+{
+  "name": "GuiaBomba",
+  "short_name": "GuiaBomba",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#110d10",
+  "theme_color": "#c83e4d",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNTYiIHI9IjI1NiIgZmlsbD0iI2M4M2U0ZCIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0xOTIgMTQ0bC0yOCAzMmgxdjRhaDQ4IDQ4aDI5OGE0OCA0OCAwaDQ4LTQ4VjE3NmgtNDdsLTI4LTMyaC0xMjZ6bTY0IDk2YTc2IDc2IDAgMTEtNzYgNzYgNzYgNzYgMCAwMSA3Ni03NnptMCAzOGEzOCAzOCAwIDEwIDM4IDM4IDM4IDM4IDAgMCAwLTM4LTM4eiIvPjwvc3ZnPg==",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
