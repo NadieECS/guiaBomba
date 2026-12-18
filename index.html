@@ -1,1 +1,244 @@
-hola yo.
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Escáner de códigos de barras — guíaBomba</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+      gap: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      text-align: center;
+    }
+    .panel {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .guia-marco {
+      position: absolute;
+      inset: 22% 10%;
+      border: 2px solid rgba(34, 197, 94, 0.85);
+      border-radius: 8px;
+      pointer-events: none;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+    }
+    .resultado-box {
+      background: #0b1220;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .resultado-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .codigo-numero {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      word-break: break-all;
+    }
+    .formato {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .controles {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #334155;
+      color: var(--text);
+    }
+    button.primario {
+      background: var(--accent);
+      color: #052e16;
+    }
+    button.peligro {
+      background: var(--danger);
+      color: #fff;
+    }
+    .estado {
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <h1>Escáner de códigos de barras</h1>
+
+  <div class="panel">
+    <div class="video-wrap">
+      <video id="video" playsinline muted></video>
+      <div class="guia-marco"></div>
+    </div>
+
+    <div class="resultado-box">
+      <div class="resultado-label">Código escaneado</div>
+      <div id="codigo" class="codigo-numero">—</div>
+      <div id="formato" class="formato">Esperando lectura...</div>
+    </div>
+
+    <div class="controles">
+      <button id="btnReiniciar" class="primario" type="button">Escanear de nuevo</button>
+      <button id="btnCopiar" type="button">Copiar</button>
+      <button id="btnDetener" class="peligro" type="button">Detener cámara</button>
+    </div>
+
+    <div id="estado" class="estado">Solicitando acceso a la cámara...</div>
+  </div>
+
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script>
+    const codigoEl = document.getElementById("codigo");
+    const formatoEl = document.getElementById("formato");
+    const estadoEl = document.getElementById("estado");
+    const btnReiniciar = document.getElementById("btnReiniciar");
+    const btnCopiar = document.getElementById("btnCopiar");
+    const btnDetener = document.getElementById("btnDetener");
+
+    const lector = new ZXing.BrowserMultiFormatReader();
+    let escaneando = false;
+    let ultimoCodigo = "";
+
+    function vibrarYsonar() {
+      if (navigator.vibrate) navigator.vibrate(120);
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 1046;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.12);
+      } catch (_) {}
+    }
+
+    async function iniciarCamara() {
+      if (escaneando) return;
+      escaneando = true;
+      estadoEl.textContent = "Abriendo cámara trasera...";
+
+      const restricciones = {
+        video: {
+          facingMode: { ideal: "environment" }
+        }
+      };
+
+      try {
+        await lector.decodeFromConstraints(
+          restricciones,
+          "video",
+          (resultado, error) => {
+            if (resultado) {
+              const texto = resultado.getText();
+              const fmt = resultado.getBarcodeFormat ? resultado.getBarcodeFormat() : "";
+              if (texto !== ultimoCodigo) {
+                ultimoCodigo = texto;
+                codigoEl.textContent = texto;
+                formatoEl.textContent = fmt ? `Formato: ${fmt}` : "Lectura correcta";
+                estadoEl.textContent = "Código detectado.";
+                vibrarYsonar();
+              }
+            } else if (error && !(error instanceof ZXing.NotFoundException)) {
+              estadoEl.textContent = "Ajusta el enfoque o la iluminación...";
+            }
+          }
+        );
+        estadoEl.textContent = "Apunta la cámara hacia el código de barras.";
+      } catch (err) {
+        escaneando = false;
+        estadoEl.textContent =
+          "No se pudo activar la cámara. Revisa los permisos del navegador: " + err.message;
+      }
+    }
+
+    function detenerCamara() {
+      lector.reset();
+      escaneando = false;
+      estadoEl.textContent = "Cámara detenida.";
+    }
+
+    btnReiniciar.addEventListener("click", () => {
+      ultimoCodigo = "";
+      codigoEl.textContent = "—";
+      formatoEl.textContent = "Esperando lectura...";
+      detenerCamara();
+      iniciarCamara();
+    });
+
+    btnCopiar.addEventListener("click", async () => {
+      const valor = codigoEl.textContent.trim();
+      if (!valor || valor === "—") return;
+      try {
+        await navigator.clipboard.writeText(valor);
+        estadoEl.textContent = `Copiado: ${valor}`;
+      } catch (_) {
+        estadoEl.textContent = "No se pudo copiar automáticamente.";
+      }
+    });
+
+    btnDetener.addEventListener("click", detenerCamara);
+
+    window.addEventListener("DOMContentLoaded", iniciarCamara);
+    window.addEventListener("beforeunload", detenerCamara);
+  </script>
+</body>
+</html>
