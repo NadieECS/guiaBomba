@@ -1,5 +1,10 @@
 
-[
+[{
+    "codigo_barra": "7700304235698",
+    "nombre_articulo": "Gomina",
+    "precio_uno": 40000,
+    "precio_dos": 41000
+  },
   {
     "codigo_barra": "7702137007534",
     "nombre_articulo": "Cloro",
