@@ -1,5 +1,10 @@
 
-[    {
+[   {
+    "codigo_barra": "7705808660267",
+    "nombre_articulo": "Ursa 15w40 diésel primium",
+    "precio_uno": 32000,
+    "precio_dos": 33000
+  }, {
     "codigo_barra": "7705808577541",
     "nombre_articulo": "Chevron supreme 20w50 gasolina",
     "precio_uno": 28000,
