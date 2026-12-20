@@ -1,5 +1,11 @@
 
-[{
+[  {
+    "codigo_barra": "7705808338128",
+    "nombre_articulo": "Havoline 2t pinta, 1/8",
+    "precio_uno": 14000,
+    "precio_dos": 15000
+  },
+{
     "codigo_barra": "7700304235698",
     "nombre_articulo": "Gomina",
     "precio_uno": 40000,
