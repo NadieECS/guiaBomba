@@ -1,5 +1,10 @@
 
 [   {
+    "codigo_barra": "7705808687103",
+    "nombre_articulo": "Havoline 20w50 sae gasolina",
+    "precio_uno": 34000,
+    "precio_dos": 35000
+  },{
     "codigo_barra": "7705808341128",
     "nombre_articulo": "Havoline super 4t 20w50",
     "precio_uno": 32000,
