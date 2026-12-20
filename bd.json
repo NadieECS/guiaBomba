@@ -1,5 +1,10 @@
 
-[   {
+[    {
+    "codigo_barra": "7705808577541",
+    "nombre_articulo": "Chevron supreme 20w50 gasolina",
+    "precio_uno": 28000,
+    "precio_dos": 29000
+  }, {
     "codigo_barra": "7705808256125",
     "nombre_articulo": "Usa sae 50 diésel",
     "precio_uno": 28000,
