@@ -1,5 +1,10 @@
 
-[  {
+[    {
+    "codigo_barra": "7705808676121",
+    "nombre_articulo": "Havoline 50 sae",
+    "precio_uno": 30000,
+    "precio_dos": 31000
+  },{
     "codigo_barra": "7705808338128",
     "nombre_articulo": "Havoline 2t pinta, 1/8",
     "precio_uno": 29500,
