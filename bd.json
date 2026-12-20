@@ -1,5 +1,10 @@
 
 [   {
+    "codigo_barra": "1050112107103",
+    "nombre_articulo": "Liquido de frenos dot 4",
+    "precio_uno": 13000,
+    "precio_dos": 14000
+  },{
     "codigo_barra": "7705808660267",
     "nombre_articulo": "Ursa 15w40 diésel primium",
     "precio_uno": 32000,
