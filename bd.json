@@ -1,5 +1,10 @@
 
 [   {
+    "codigo_barra": "7705808256125",
+    "nombre_articulo": "Usa sae 50 diésel",
+    "precio_uno": 28000,
+    "precio_dos": 29000
+  },  {
     "codigo_barra": "7705808687103",
     "nombre_articulo": "Havoline 20w50 sae gasolina",
     "precio_uno": 34000,
